@@ -33,6 +33,25 @@ import { ACTIVYTY_TIME_SPEND_ARRAY, Timer } from './utilsHandlers/timer';
 import { dragDropAnimation } from './utilsHandlers/animationHandler';
 const gameScore = new GameScore();
 
+/** Reset lesson-scoped state after completion or an explicit exit. */
+export function resetLidoLessonSession(...additionalScores: GameScore[]) {
+  AudioPlayer.getI().stop();
+  Timer.getI().stop();
+  ACTIVYTY_TIME_SPEND_ARRAY.length = 0;
+  localStorage.removeItem(ActivityScoreKey);
+  localStorage.removeItem(SelectedValuesKey);
+
+  [gameScore, ...additionalScores].forEach(score => {
+    score.rightMoves = 0;
+    score.wrongMoves = 0;
+    score.totalRightMovesCount = 0;
+    score.totalWrongMovesCount = 0;
+    score.finalScore = 0;
+  });
+  console.log("resetting a data!!");
+  
+}
+
 export function buildDragSelectedMapFromDOM(): Record<string, string[]> {
   const map: Record<string, string[]> = {};
   const draggedEls = document.querySelectorAll<HTMLElement>(`[${DropToAttr}]`);
@@ -940,11 +959,8 @@ const storeActivityScore = (score: number) => {
     );
     console.log(`[Utils][Lesson Time] Total lesson time spent: ${timeSpendForLesson}s`);
     dispatchLessonEndEvent(totalIndex, gameScore.totalRightMovesCount, gameScore.totalWrongMovesCount, finalScore, timeSpendForLesson, lessonTrackingParams);
-    gameScore.totalRightMovesCount = 0;
-    gameScore.totalWrongMovesCount = 0;
     dispatchGameCompletedEvent()
-    localStorage.removeItem(ActivityScoreKey);
-    ACTIVYTY_TIME_SPEND_ARRAY.length = 0;
+    resetLidoLessonSession();
   }
 };
 
