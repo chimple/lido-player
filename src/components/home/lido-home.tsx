@@ -32,12 +32,13 @@ import {
   speakText,
   setActiveZipAssets,
   clearActiveZipAssets,
+  resetLidoLessonSession,
 } from '../../utils/utils';
 
 import { AudioPlayer } from '../../utils/audioPlayer';
 import { generateUUIDFallback } from '../../utils/utils';
 import i18next from '../../utils/i18n';
-import { ACTIVYTY_TIME_SPEND_ARRAY, Timer } from '../../utils/utilsHandlers/timer';
+import { Timer } from '../../utils/utilsHandlers/timer';
 const gameScore = new GameScore();
 
 /**
@@ -166,6 +167,8 @@ export class LidoHome {
   */
   private readonly placeholderRegex = /\{([a-zA-Z0-9_]+)\}/g;
   private extractedAssets: Record<string, string> = {};
+  private loadingAbortController?: AbortController;
+  private isDisconnected = false;
 
   private handleNextContainerEvent = () => {
     this.NextContainerKey();
@@ -258,6 +261,8 @@ export class LidoHome {
    * between containers and parses the XML data into containers.
    */
   async componentWillLoad() {
+    this.isDisconnected = false;
+    this.loadingAbortController = new AbortController();
     // Publish the current player's common-audio path before parsing XML so
     // child lido-text components cannot resolve auto-audio against the
     // previous player's global path.
@@ -271,7 +276,7 @@ export class LidoHome {
     };
 
     if (this.currentContainerIndex === 0) {
-      localStorage.removeItem(ActivityScoreKey);
+      resetLidoLessonSession(gameScore);
       // clearmemoryStorage();
     }
 
@@ -281,19 +286,28 @@ export class LidoHome {
     window.addEventListener(PrevContainerKey, this.handlePrevContainerEvent);
 
     window.addEventListener('changeContainer', this.handleChangeContainerEvent as EventListener);
-    if (this.zipUrl) {
-      this.xmlData = '';
-      await this.extractZipAndSetBase();
-      await this.loadXmlFromZip();
-    }
-    await this.loadTemplateData();
+    try {
+      if (this.zipUrl) {
+        this.xmlData = '';
+        await this.extractZipAndSetBase();
+        if (this.isDisconnected) return;
+        await this.loadXmlFromZip();
+        if (this.isDisconnected) return;
+      }
+      await this.loadTemplateData();
+      if (this.isDisconnected) return;
 
-    const trimmed = (this.xmlData || '').trim();
-    if (trimmed.includes('lido-container')) {
-      this.parseXMLData(this.xmlData);
-    } else {
-      const finalXml = await this.decompressBrotliBase64(this.xmlData);
-      this.parseXMLData(finalXml);
+      const trimmed = (this.xmlData || '').trim();
+      if (trimmed.includes('lido-container')) {
+        this.parseXMLData(this.xmlData);
+      } else {
+        const finalXml = await this.decompressBrotliBase64(this.xmlData);
+        if (this.isDisconnected) return;
+        this.parseXMLData(finalXml);
+      }
+    } catch (error) {
+      if (this.isDisconnected || this.loadingAbortController?.signal.aborted) return;
+      throw error;
     }
     // Parse the provided XML data
 
@@ -310,12 +324,16 @@ export class LidoHome {
     for (const path of candidatePaths) {
       try {
         const resolvedPath = path.startsWith('http') || path.startsWith('blob') ? path : getAssetPath(path);
-        const response = await fetch(resolvedPath);
+        const response = await fetch(resolvedPath, {
+          signal: this.loadingAbortController?.signal,
+        });
+        if (this.isDisconnected) return;
         if (!response.ok) {
           continue;
         }
 
         const payload = await response.json();
+        if (this.isDisconnected) return;
         if (Array.isArray(payload)) {
           this.templateData = payload.filter(item => item && typeof item === 'object');
           if (this.templateData.length) {
@@ -323,6 +341,7 @@ export class LidoHome {
           }
         }
       } catch (error) {
+        if (this.isDisconnected || this.loadingAbortController?.signal.aborted) return;
         console.warn(`[LidoHome] Failed to load template data from ${path}`, error);
       }
     }
@@ -381,26 +400,37 @@ export class LidoHome {
       ? normalizedZipPath
       : getAssetPath(normalizedZipPath);
 
-    const response = await fetch(zipUrl);
+    const response = await fetch(zipUrl, {
+      signal: this.loadingAbortController?.signal,
+    });
+    if (this.isDisconnected) return;
 
     if (!response.ok) {
       throw new Error('Unable to fetch ZIP');
     }
 
     const blob = await response.blob();
+    if (this.isDisconnected) return;
 
     const zip = await JSZip.loadAsync(blob);
+    if (this.isDisconnected) return;
 
     for (const fileName of Object.keys(zip.files)) {
       const file = zip.files[fileName];
 
       if (!file.dir) {
         const fileBlob = await file.async('blob');
+        if (this.isDisconnected) return;
 
-        this.extractedAssets[fileName] = URL.createObjectURL(fileBlob);
+        const objectUrl = URL.createObjectURL(fileBlob);
+        if (this.isDisconnected) {
+          URL.revokeObjectURL(objectUrl);
+          return;
+        }
+        this.extractedAssets[fileName] = objectUrl;
       }
     }
-    setActiveZipAssets(this.extractedAssets);
+    if (!this.isDisconnected) setActiveZipAssets(this.extractedAssets);
   }
 
   private revokeExtractedAssets() {
@@ -417,11 +447,15 @@ export class LidoHome {
       console.warn('[LidoHome] ZIP extraction keys:', Object.keys(this.extractedAssets));
       throw new Error(`Unable to find XML file '${xmlPath}' inside ZIP`);
     }
-    const response = await fetch(xmlBlobUrl);
+    const response = await fetch(xmlBlobUrl, {
+      signal: this.loadingAbortController?.signal,
+    });
+    if (this.isDisconnected) return;
     if (!response.ok) {
       throw new Error(`Unable to fetch XML from ZIP: ${response.statusText}`);
     }
-    this.xmlData = await response.text();
+    const xmlData = await response.text();
+    if (!this.isDisconnected) this.xmlData = xmlData;
   }
 
   private resolveAsset(path: string): string | undefined {
@@ -527,6 +561,9 @@ export class LidoHome {
    * Lifecycle method that cleans up event listeners when the component is removed from the DOM.
    */
   disconnectedCallback() {
+    this.isDisconnected = true;
+    this.loadingAbortController?.abort();
+    this.loadingAbortController = undefined;
     AudioPlayer.destroyI();
     this.revokeExtractedAssets();
 
@@ -849,14 +886,7 @@ export class LidoHome {
     this.exitFlag = false;
     if (alertElement) {
       if (comment === 'exit') {
-        AudioPlayer.getI().stop();
-        Timer.getI().stop();
-        ACTIVYTY_TIME_SPEND_ARRAY.length = 0;
-        gameScore.rightMoves = 0;
-        gameScore.wrongMoves = 0;
-        gameScore.totalRightMovesCount = 0;
-        gameScore.totalWrongMovesCount = 0;
-        localStorage.removeItem(ActivityScoreKey);
+        resetLidoLessonSession(gameScore);
         // clearmemoryStorage();
         alertElement.remove();
         this.currentContainerIndex = 0;

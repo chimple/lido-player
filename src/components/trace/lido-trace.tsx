@@ -165,6 +165,29 @@ export class LidoTrace {
   @State() isDragging: boolean = false;
   @State() activePointerId: number | null = null;
   private activeTraceState: any = null;
+  private isDisconnected = false;
+  private activeAudio = new Set<HTMLAudioElement>();
+  private pendingTimeouts = new Set<number>();
+  private animationFrameIds = new Set<number>();
+
+  private scheduleTimeout(callback: () => void, delay: number) {
+    const timeoutId = window.setTimeout(() => {
+      this.pendingTimeouts.delete(timeoutId);
+      if (!this.isDisconnected) callback();
+    }, delay);
+    this.pendingTimeouts.add(timeoutId);
+    return timeoutId;
+  }
+
+  private playStandaloneAudio(url: string) {
+    if (this.isDisconnected) return;
+    const audio = new Audio(convertUrlToRelative(url));
+    this.activeAudio.add(audio);
+    const release = () => this.activeAudio.delete(audio);
+    audio.addEventListener('ended', release, { once: true });
+    audio.addEventListener('error', release, { once: true });
+    void audio.play().catch(release);
+  }
 
   // Counter for throttling free trace updates
   // This is only an internal counter. Keeping it out of @State prevents a
@@ -184,6 +207,7 @@ export class LidoTrace {
   @Watch('svgSource')
   @Watch('mode')
   async initializeSVG() {
+    if (this.isDisconnected) return;
     this.cleanupTraceState(this.activeTraceState);
 
     let state = {
@@ -220,6 +244,7 @@ export class LidoTrace {
       return;
     }
     const svgText = await this.fetchSVG(convertUrlToRelative(url));
+    if (this.isDisconnected) return;
     
 
     await this.loadAnotherSVG(state, true); // Load the first SVG
@@ -230,6 +255,7 @@ export class LidoTrace {
   }
 
   componentWillLoad() {
+    this.isDisconnected = false;
     this.updateStyles();
     window.addEventListener('resize', this.handleWindowResize);
     window.addEventListener('load', this.handleWindowLoad);
@@ -246,6 +272,18 @@ export class LidoTrace {
   }
 
   disconnectedCallback() {
+    this.isDisconnected = true;
+    this.pendingTimeouts.forEach(timeoutId => window.clearTimeout(timeoutId));
+    this.pendingTimeouts.clear();
+    this.animationFrameIds.forEach(frameId => cancelAnimationFrame(frameId));
+    this.animationFrameIds.clear();
+    this.activeAudio.forEach(audio => {
+      audio.pause();
+      audio.currentTime = 0;
+      audio.removeAttribute('src');
+      audio.load();
+    });
+    this.activeAudio.clear();
     window.removeEventListener('resize', this.handleWindowResize);
     window.removeEventListener('load', this.handleWindowLoad);
     this.cleanupTraceState(this.activeTraceState);
@@ -914,7 +952,8 @@ export class LidoTrace {
         }
 
         if (t < 1) {
-          requestAnimationFrame(step);
+          const frameId = requestAnimationFrame(step);
+          this.animationFrameIds.add(frameId);
         } else {
           // ensure fully complete
           state.lastLength = end;
@@ -930,7 +969,8 @@ export class LidoTrace {
           resolve();
         }
       };
-      requestAnimationFrame(step);
+      const frameId = requestAnimationFrame(step);
+      this.animationFrameIds.add(frameId);
     });
   }
 
@@ -954,9 +994,11 @@ export class LidoTrace {
     
     const delay = 1000; // milliseconds
     if (this.currentSvgIndex < this.svgUrls.length - 1) {
-      await new Promise(resolve => setTimeout(resolve, delay));
+      await new Promise<void>(resolve => this.scheduleTimeout(resolve, delay));
+      if (this.isDisconnected) return;
       this.currentSvgIndex++;
       await this.initializeSVG();
+      if (this.isDisconnected) return;
       const svgContainer = document.getElementById('lido-svgContainer') as HTMLElement;
       svgContainer.style.visibility = 'visible';
       this.moving = false;
@@ -969,7 +1011,8 @@ export class LidoTrace {
     const container = document.querySelector(LidoContainer) as HTMLElement
     const containerOnCorrect = container.getAttribute("onCorrect")
     if (container && containerOnCorrect) {
-      await new Promise(resolve => setTimeout(resolve, delay));
+      await new Promise<void>(resolve => this.scheduleTimeout(resolve, delay));
+      if (this.isDisconnected) return;
       await executeActions(containerOnCorrect, this.el)
     }
     calculateScore();
@@ -1247,7 +1290,8 @@ export class LidoTrace {
     if (!el) return;
     el.classList.add('trace-animate');
     // Wait for the animation to finish (500ms)
-    await new Promise(resolve => setTimeout(resolve, 500));
+    await new Promise<void>(resolve => this.scheduleTimeout(resolve, 500));
+    if (this.isDisconnected) return;
     el.classList.remove('trace-animate');
   }
 
@@ -1295,7 +1339,7 @@ export class LidoTrace {
         svgContainer.style.setProperty('--trace-height', `${letter.offsetHeight - 5}px`);
         await executeActions("this.alignMatch='true';", letter, svgContainer);
 
-        setTimeout(() => {
+        this.scheduleTimeout(() => {
           letter.classList.add('letter-highlight');
           svgContainer.style.transform = '';
           svgContainer.style.animation = '';
@@ -1304,8 +1348,7 @@ export class LidoTrace {
 
         if (this.audioUrls[this.currentSvgIndex]) {
           
-          const audio = new Audio(convertUrlToRelative(this.audioUrls[this.currentSvgIndex]));
-          await audio.play();
+          this.playStandaloneAudio(this.audioUrls[this.currentSvgIndex]);
         }
       }
     }
@@ -1318,8 +1361,7 @@ export class LidoTrace {
       if (word) {
         word.classList.add('word-highlight');
         if (this.audioUrls[this.currentSvgIndex]) {
-          const audio = new Audio(convertUrlToRelative(this.audioUrls[this.currentSvgIndex]));
-          await audio.play();
+          this.playStandaloneAudio(this.audioUrls[this.currentSvgIndex]);
         }
       }
     }
