@@ -196,7 +196,7 @@ export class LidoHome {
 
   private translateHomeText(key: string): string {
     const lang = this.Lang?.trim() || i18next.language || 'en';
-    return i18next.getFixedT(lang)(key) as string;
+    return i18next.getFixedT(lang)(key, { defaultValue: key }) as string;
   }
   /**
    * Event handler for transitioning to the next container in the sequence.
