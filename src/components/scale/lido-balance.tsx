@@ -159,6 +159,8 @@ export class LidoBalance {
    * Stored so it can be canceled when the component disconnects.
    */
   private animationFrameId: number;
+  private isAnimating = false;
+  private static readonly SETTLE_THRESHOLD = 0.01;
 
   /**
    * Reference to the left handler (hook/stand) DOM element.  
@@ -217,15 +219,17 @@ export class LidoBalance {
   }
 
   componentDidLoad() {
-  this.animateBalance();
   this.leftParentEl = document.getElementById("leftparent") as HTMLElement;
   this.rightParentEl = document.getElementById("rightparent") as HTMLElement;
+  this.animateBalance();
    initEventsForElement(this.el)
   }
 
   disconnectedCallback() {
     if (this.animationFrameId != null)
     cancelAnimationFrame(this.animationFrameId);
+    this.animationFrameId = undefined;
+    this.isAnimating = false;
   }
  
   private async fetchAndApplyFill(url: string): Promise<string> {
@@ -252,6 +256,7 @@ export class LidoBalance {
   @Watch('tilt')
   tiltChanged(newValue: number) {
     this.tiltf = newValue;
+    this.animateBalance();
   }
 
   @Method()
@@ -259,18 +264,27 @@ export class LidoBalance {
   const diff = rightVal - leftVal;
   const newTilt = Math.max(-5, Math.min(5, diff));
   await new Promise(res => setTimeout(res, 700));
-  this.tiltf = newTilt;   
+  this.tiltf = newTilt;
+  this.animateBalance();
   }
 
 
   private animateBalance() {
+  if (this.isAnimating) return;
+  this.isAnimating = true;
+
   const rotate = () => {
     let targetAngle = (this.tiltf / 5) * this.maxTilt;
 
     if (targetAngle > this.maxTilt) targetAngle = this.maxTilt;
     if (targetAngle < -this.maxTilt) targetAngle = -this.maxTilt;
 
-    this.currentAngle += (targetAngle - this.currentAngle) * 0.1;
+    const remainingAngle = targetAngle - this.currentAngle;
+    if (Math.abs(remainingAngle) <= LidoBalance.SETTLE_THRESHOLD) {
+      this.currentAngle = targetAngle;
+    } else {
+      this.currentAngle += remainingAngle * 0.1;
+    }
 
     if (this.currentAngle > this.maxTilt) this.currentAngle = this.maxTilt;
     if (this.currentAngle < -this.maxTilt) this.currentAngle = -this.maxTilt;
@@ -298,7 +312,13 @@ export class LidoBalance {
       if (this.leftFeedbackEl) this.leftFeedbackEl.style.transform = `translateY(${-feedbackOffset}px)`;
       if (this.rightFeedbackEl) this.rightFeedbackEl.style.transform = `translateY(${feedbackOffset}px)`;
     }
-  this.animationFrameId = requestAnimationFrame(rotate);
+    if (Math.abs(targetAngle - this.currentAngle) <= LidoBalance.SETTLE_THRESHOLD) {
+      this.isAnimating = false;
+      this.animationFrameId = undefined;
+      return;
+    }
+
+    this.animationFrameId = requestAnimationFrame(rotate);
   };
   rotate();
  }

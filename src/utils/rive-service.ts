@@ -19,4 +19,10 @@ export class RiveService {
   public getRiveInstance() {
     return this.riveInstance;
   }
+
+  public clearRiveInstance(instance: any) {
+    if (this.riveInstance === instance) {
+      this.riveInstance = undefined;
+    }
+  }
 }

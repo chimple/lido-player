@@ -240,6 +240,7 @@ export class LidoContainer {
   private handleWindowResize = () => this.scaleContainer(this.el);
   private handleWindowLoad = () => this.scaleContainer(this.el);
   private writeCardArrowObserver?: MutationObserver;
+  private customStyleElement?: HTMLStyleElement;
   private shouldInitializePlayModeDragDrop = false;
 
   private isWriteCardContainer = () => this.templateId === 'writeCard';
@@ -557,9 +558,9 @@ export class LidoContainer {
       this.observeWriteCardArrow();
     }
     if (this.customStyle) {
-      const styleElement = document.createElement('style');
-      styleElement.innerHTML = this.customStyle;
-      document.head.appendChild(styleElement);
+      this.customStyleElement = document.createElement('style');
+      this.customStyleElement.innerHTML = this.customStyle;
+      document.head.appendChild(this.customStyleElement);
     }
     const langToApply = this.resolveLanguage();
     this.updateChildTextLanguage(langToApply);
@@ -576,6 +577,8 @@ export class LidoContainer {
     window.removeEventListener('load', this.handleWindowLoad);
     this.writeCardArrowObserver?.disconnect();
     this.writeCardArrowObserver = undefined;
+    this.customStyleElement?.remove();
+    this.customStyleElement = undefined;
     document.body.style.backgroundColor = '';
     document.body.style.backgroundImage = '';
     resetFloatState();
