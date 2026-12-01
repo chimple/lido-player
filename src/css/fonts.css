@@ -16,7 +16,7 @@
   font-display: swap;
   src: url('../assets/offline-assets/fonts/Baloo-Bhai-2/Baloo-Devanagari.woff2')
     format('woff2');
-  unicode-range: U+0900-097F;
+  unicode-range: U+0900-097F, U+200C-200D;
 }
 
 
@@ -27,5 +27,5 @@
   font-display: swap;
   src: url('../assets/offline-assets/fonts/Baloo-Bhai-2/Baloo-Kannada.woff2')
     format('woff2');
-  unicode-range: U+0C80-0CFF;
+  unicode-range: U+0C80-0CFF, U+200C-200D;
 }
