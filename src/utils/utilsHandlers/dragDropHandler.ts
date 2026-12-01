@@ -92,6 +92,38 @@ export function enableDraggingWithScaling(element: HTMLElement): void {
   let verticalDistance;
   let horizontalDistance;
   let dragingElementTransform;
+  let dropElements: HTMLElement[] = [];
+  let storedDropTabIndexes = new Set<number>();
+  let dropTargetRects = new Map<HTMLElement, DOMRect>();
+
+  const cacheDropTargets = () => {
+    dropElements = Array.from(document.querySelectorAll<HTMLElement>("[type='drop']"));
+    storedDropTabIndexes = new Set(
+      Object.keys(buildDragSelectedMapFromDOM()).map(Number),
+    );
+    dropTargetRects = new Map(
+      dropElements.map(drop => [drop, drop.getBoundingClientRect()]),
+    );
+  };
+
+  const findMostOverlappedCachedDrop = (): HTMLElement | null => {
+    const elementRect = element.getBoundingClientRect();
+    let mostOverlappedElement: HTMLElement | null = null;
+    let maxOverlapArea = 0;
+
+    dropTargetRects.forEach((dropRect, dropElement) => {
+      const overlapWidth = Math.max(0, Math.min(elementRect.right, dropRect.right) - Math.max(elementRect.left, dropRect.left));
+      const overlapHeight = Math.max(0, Math.min(elementRect.bottom, dropRect.bottom) - Math.max(elementRect.top, dropRect.top));
+      const overlapArea = overlapWidth * overlapHeight;
+
+      if (overlapArea > maxOverlapArea) {
+        maxOverlapArea = overlapArea;
+        mostOverlappedElement = dropElement;
+      }
+    });
+
+    return mostOverlappedElement;
+  };
 
   const onStart = (event: MouseEvent | TouchEvent): void => {
     if(container && container.getAttribute("game-completed") === "true") return;
@@ -118,6 +150,7 @@ export function enableDraggingWithScaling(element: HTMLElement): void {
     // Apply dragging styles to the element
     element.style.opacity = '1';
     element.style.cursor = 'grabbing';
+    cacheDropTargets();
 
     if (element.getAttribute('dropAttr')?.toLowerCase() === DropMode.Diagonal) {
       const computedStyle = window.getComputedStyle(element);
@@ -257,15 +290,11 @@ export function enableDraggingWithScaling(element: HTMLElement): void {
     element.style.transform = `translate(${newLeft}px, ${newTop}px)`;
 
     // Check for overlaps and highlight only the most overlapping element
-    let mostOverlappedElement: HTMLElement = findMostoverlappedElement(element, 'drop');
-
-    const allElements = document.querySelectorAll<HTMLElement>("[type='drop']");
-    const dropObject = buildDragSelectedMapFromDOM();
-    const storedTabIndexes = Object.keys(dropObject).map(Number);
+    const mostOverlappedElement = findMostOverlappedCachedDrop();
 
     // Reset styles for all elements
-    allElements.forEach(otherElement => {
-      if (storedTabIndexes.includes(JSON.parse(otherElement.getAttribute('tab-index')))) {
+    dropElements.forEach(otherElement => {
+      if (storedDropTabIndexes.has(Number(otherElement.getAttribute('tab-index')))) {
         if (!(element.getAttribute('dropAttr')?.toLowerCase() === DropMode.Diagonal) && !isBlenderTemplate(container)) {
           if (otherElement) {
             setOpacityIfChanged(otherElement, "0.3")
