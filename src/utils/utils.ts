@@ -34,6 +34,7 @@ import { handlingMatrix } from './utilsHandlers/matrixHandler';
 import {balanceResult} from './utilsHandlers/lidoBalanceHandler';
 import { ACTIVYTY_TIME_SPEND_ARRAY, Timer } from './utilsHandlers/timer';
 import { dragDropAnimation } from './utilsHandlers/animationHandler';
+import { armTransitionInputGuard } from './transitionInputGuard';
 const gameScore = new GameScore();
 
 const GOOD_JOB_TEMPLATES = new Set(['flashcardtemplate', 'writeCard', 'drawShape', 'storyTale']);
@@ -556,27 +557,13 @@ const afterDropDragHandling = (dragElement: HTMLElement, dropElement: HTMLElemen
   const element = dragElement;
   const isAppend = container.getAttribute('drop-action') === DropAction.Move;
   const isInfinite = container.getAttribute('drop-action') === DropAction.InfiniteDrop;
-  const isCreateSentence = container.getAttribute('template-id') === 'createSentence';
-
-  // Reserve the source slot synchronously so an overlapping drag sees the
-  // updated source layout before the dropped element is reparented.
-  let sourcePlaceholder: HTMLElement | null = null;
-  if (isAppend && isCreateSentence) {
-    const computedStyle = window.getComputedStyle(dragElement);
-    sourcePlaceholder = document.createElement('div');
-    sourcePlaceholder.style.width = `${dragElement.offsetWidth}px`;
-    sourcePlaceholder.style.height = `${dragElement.offsetHeight}px`;
-    sourcePlaceholder.style.margin = computedStyle.margin;
-    sourcePlaceholder.style.visibility = 'hidden';
-    dragElement.replaceWith(sourcePlaceholder);
-  }
 
   if (isAppend || isInfinite) {
-    const finishDrop = () => {
+    setTimeout(() => {
       dragElement.style.transform = 'translate(0,0)';
       dragElement.style.transition = '';
 
-      let dummyElement = sourcePlaceholder || document.createElement('div') as HTMLElement;
+      let dummyElement = document.createElement('div') as HTMLElement;
       if (isInfinite) {
         dummyElement = cloneElementWithComputedStyles(dragElement);
         dummyElement.classList.remove('dropped');
@@ -592,9 +579,7 @@ const afterDropDragHandling = (dragElement: HTMLElement, dropElement: HTMLElemen
       }
 
       dummyElement.setAttribute('id', dragElement.getAttribute('id'));
-      if (!sourcePlaceholder) {
-        dragElement.replaceWith(dummyElement);
-      }
+      dragElement.replaceWith(dummyElement);
 
       
       const keyframes = `
@@ -605,15 +590,9 @@ const afterDropDragHandling = (dragElement: HTMLElement, dropElement: HTMLElemen
     `;
 
       if (!isInfinite) {
-        dummyElement.style.width = sourcePlaceholder
-          ? sourcePlaceholder.style.width
-          : element.style.width;
-        dummyElement.style.height = sourcePlaceholder
-          ? sourcePlaceholder.style.height
-          : element.style.height;
-        dummyElement.style.margin = sourcePlaceholder
-          ? sourcePlaceholder.style.margin
-          : element.style.margin;
+        dummyElement.style.width = element.style.width;
+        dummyElement.style.height = element.style.height;
+        dummyElement.style.margin = element.style.margin;
         const styleSheet = document.styleSheets[0];
         styleSheet.insertRule(keyframes, styleSheet.cssRules.length);
         dummyElement.style.animation = `widthDecrease 0.5s`;
@@ -650,13 +629,7 @@ const afterDropDragHandling = (dragElement: HTMLElement, dropElement: HTMLElemen
       const scaledTop = (dropCenterY - dragCenterY) / containerScale;
 
       dragElement.style.transform = `translate(${scaledLeft}px, ${scaledTop}px)`;
-    };
-
-    if (isAppend && isCreateSentence) {
-      finishDrop();
-    } else {
-      setTimeout(finishDrop, 700);
-    }
+    }, 700);
   }
 };
 
@@ -1289,11 +1262,13 @@ export const triggerNextContainer = () => {
   if (lidoHome && (getLessonTrackingParams().end === "blank" || getLessonTrackingParams().end === "complete" || getLessonTrackingParams().end === "completed") && Number(lidoHome.getAttribute('index')) >= Number(lidoHome.getAttribute('totalIndex')) - 1) {
     return;
   }
+  armTransitionInputGuard();
   dispatchNextContainerEvent();
 };
 
 export const triggerPrevcontainer = () => {
   AudioPlayer.getI().stop();
+  armTransitionInputGuard();
   dispatchPrevContainerEvent();
 };
   let activeZipAssets: Record<string, string> | undefined;

@@ -317,7 +317,7 @@ export class LidoText {
   }
 
   render() {
-    const displayText = i18next.t(this.string).replace(/_phonics?/gi, '');
+    const displayText = i18next.t(this.string, { defaultValue: this.string }).replace(/_phonics?/gi, '');
 
     return (
       <Host
