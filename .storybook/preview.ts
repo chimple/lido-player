@@ -1,4 +1,5 @@
 import "../src/css/index.css";
+import "../src/css/fonts.css";
 
 import {defineCustomElements} from '../loader';
 defineCustomElements();
