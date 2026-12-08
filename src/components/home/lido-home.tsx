@@ -802,6 +802,9 @@ export class LidoHome {
     }
     if (templateId === 'storyTale') {
       const pageGoodJob = container.querySelector('#arrow1') as HTMLElement | null;
+      const arrowButton = container.querySelector('#arrow') as HTMLElement | null;
+      arrowButton?.classList.add('flash-card-next-glowing');
+      arrowButton?.style.visibility && (arrowButton.style.visibility = "visible");
       if (pageGoodJob) {
         const originalAudio = pageGoodJob.getAttribute('data-lido-original-audio')
           || pageGoodJob.getAttribute('audio')
