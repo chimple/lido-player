@@ -53,7 +53,12 @@ const gameScore = new GameScore();
 @Component({
   tag: 'lido-home',
   shadow: false,
-  styleUrls: ['./../../css/index.css', './../../css/animation.css', './lido-home.css'],
+  styleUrls: [
+    './../../css/index.css',
+    './../../css/fonts.css',
+    './../../css/animation.css',
+    './lido-home.css',
+  ],
 })
 export class LidoHome {
   @Prop() commonAudioPath?: string = '';
