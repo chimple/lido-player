@@ -19,6 +19,8 @@ import { resetFloatState } from '../../utils/utilsHandlers/floatHandler';
   shadow: false,
 })
 export class LidoContainer {
+  private customStyleElements = new Set<HTMLStyleElement>();
+
   /** Language to apply to all texts */
   @Prop() Lang: string = '';
   /**
@@ -512,8 +514,9 @@ export class LidoContainer {
     }
     if (this.customStyle) {
       const styleElement = document.createElement('style');
-      styleElement.innerHTML = this.customStyle;
+      styleElement.textContent = this.customStyle;
       document.head.appendChild(styleElement);
+      this.customStyleElements.add(styleElement);
     }
     const langToApply = this.resolveLanguage();
     this.updateChildTextLanguage(langToApply);
@@ -526,6 +529,8 @@ export class LidoContainer {
 
   disconnectedCallback() {
     this.cleanupInteractionHandlers();
+    this.customStyleElements.forEach(styleElement => styleElement.remove());
+    this.customStyleElements.clear();
     window.removeEventListener('resize', this.handleWindowResize);
     window.removeEventListener('load', this.handleWindowLoad);
     document.body.style.backgroundColor = '';
