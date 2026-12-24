@@ -2,7 +2,7 @@ import { Args, Meta, StoryObj } from '@storybook/web-components';
 import { html } from 'lit';
 
 const meta: Meta = {
-  title: 'Templates/fillBlank',
+  title: 'Templates/fill_in_the_blanks',
   argTypes: {
     question: { control: 'text' },
     option1: { control: 'text' },
@@ -35,7 +35,7 @@ function getContainerXml(args: Args) {
   const fontSize = 'landscape.48px, portrait.40px';
 
   let xml = `<main>
-  <lido-container highlight-word-by-word="true"
+  <lido-container
     id="main-container"
     value="mainContainer1"
     objective="${args.correctAns}"
