@@ -641,8 +641,34 @@ const parseActions = (input: string): Array<{ actor: string; action: string; val
   return actions;
 };
 
+export const parseObjectiveValues = (pattern: string): string[] => {
+  const trimmed = (pattern ?? '').trim();
+  if (trimmed.startsWith('[')) {
+    try {
+      const parsed = JSON.parse(trimmed);
+      if (Array.isArray(parsed) && parsed.every(value => typeof value === 'string')) {
+        return parsed.map(value => value.trim());
+      }
+    } catch {
+      // Fall through to the legacy comma-delimited format.
+    }
+  }
+  return trimmed.split(',').map(group => group.trim());
+};
+
+export const isStructuredObjective = (pattern: string): boolean => {
+  const trimmed = (pattern ?? '').trim();
+  if (!trimmed.startsWith('[')) return false;
+  try {
+    const parsed = JSON.parse(trimmed);
+    return Array.isArray(parsed) && parsed.every(value => typeof value === 'string');
+  } catch {
+    return false;
+  }
+};
+
 export const matchStringPattern = (pattern: string, arr: string[]): boolean => {
-  const patternGroups = pattern.split(',').map(group => group.trim());
+  const patternGroups = parseObjectiveValues(pattern);
   let arrIndex = 0;
   let options = new Set<string>();
 
@@ -715,7 +741,7 @@ export const matchStringPattern = (pattern: string, arr: string[]): boolean => {
 };
 
 export const countPatternWords = (pattern: string): number => {
-  const patternGroups = pattern.split(',').map(group => group.trim());
+  const patternGroups = parseObjectiveValues(pattern);
 
   let wordCount = 0;
 
