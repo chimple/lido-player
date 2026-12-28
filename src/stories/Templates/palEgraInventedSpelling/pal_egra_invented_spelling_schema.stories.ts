@@ -2,7 +2,7 @@ import { html } from 'lit-html';
 import type { Meta, StoryObj } from '@storybook/web-components';
 
 const meta: Meta = {
-  title: 'Templates/InventedSpelling',
+  title: 'Templates/pal_egra_invented_spelling',
   argTypes: {
     PracticeMode: { control: 'boolean' },
     option1: { control: 'text' },
@@ -40,7 +40,7 @@ export const Default: StoryObj = {
 function getContainerXml(args) {
 
   return `<main>
-        <lido-container highlight-word-by-word="true" disable-speak="true" id="lido-container" objective="${(args.correctAns).toLowerCase()}" is-continue-on-correct="${args.PracticeMode}" template-id="mcq" bg-image="https://aeakbcdznktpsbrfsgys.supabase.co/storage/v1/object/public/template-assets/background-images/Picture%20meaning.png" onCorrect="lido-avatar.avatarAnimate='Success'; this.sleep='2000';" onInCorrect="lido-avatar.avatarAnimate='Fail';" onEntry="inventedAudio.speak='true';" custom-style = "#audioCell:active {
+        <lido-container disable-speak="true" id="lido-container" objective="${(args.correctAns).toLowerCase()}" is-continue-on-correct="${args.PracticeMode}" template-id="mcq" bg-image="https://aeakbcdznktpsbrfsgys.supabase.co/storage/v1/object/public/template-assets/background-images/Picture%20meaning.png" onCorrect="lido-avatar.avatarAnimate='Success'; this.sleep='2000';" onInCorrect="lido-avatar.avatarAnimate='Fail';" onEntry="inventedAudio.speak='true';" custom-style = "#audioCell:active {
   box-shadow: 0px 0px 0px !important;
   transform: translateY(7px);
 }" >
@@ -70,6 +70,6 @@ function getContainerXml(args) {
 			</lido-cell>
 		</lido-cell>
 	</lido-cell>
-</lido-player>
+</lido-container>
 </main>`;
 }

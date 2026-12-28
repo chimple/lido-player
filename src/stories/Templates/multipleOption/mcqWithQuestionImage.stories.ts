@@ -2,7 +2,7 @@ import { html } from 'lit-html';
 import type { Meta, StoryObj } from '@storybook/web-components';
 
 const meta: Meta = {
-  title: 'Templates/MCQWithQuestionImage',
+  title: 'Templates/multi_options_question',
   argTypes: {
     PracticeMode: { control: 'boolean' },
     question: { control: 'text' },
@@ -40,7 +40,7 @@ const meta: Meta = {
 };
 export default meta;
 
-export const Default: StoryObj = {
+export const QuestionImage: StoryObj = {
   args: {
     PracticeMode: false,
     question: 'I have less than double of 3 marbles. I have more than half of 8 marbles. How many marbles do I have?',
@@ -76,7 +76,7 @@ function getContainerXml(args) {
   const optionImage4 = args.optionImg4 && args.optionImg4.length > 0 ? `<lido-image visible="true" bg-color="white" height="landscape.60%, portrait.67%" src="${args.optionImg4}" border-radius="6px" onEntry="this.border='5px solid white';"></lido-image>` : "";
 
   return `<main>
-    <lido-container highlight-word-by-word="true" id="lido-container" value="maincontainer" objective="${args.correctAns}"
+    <lido-container id="lido-container" value="maincontainer" objective="${args.correctAns}"
     aria-label="This is a multiple-option question. Select one option from the list."
     height="100vh" width="100vw" x="0" y="0" z="0" bg-color="transparent"
     bg-image="https://aeakbcdznktpsbrfsgys.supabase.co/storage/v1/object/public/template-assets/background-images/MCQ.png"
@@ -159,7 +159,7 @@ function getContainerXml(args) {
             height="landscape.250px, portrait.270px"
             onEntry="this.borderRadius='25px'; this.padding='0';"
             margin="landscape.0, portrait.20px 0 0 0"
-            onCorrect="this.border='this.cellBorderAnimate='#65BC46';"
+            onCorrect="this.border='5px solid #65BC46'; this.cellBorderAnimate='#65BC46';"
             onInCorrect="this.vibrate='horizontal-shake';" onTouch="">
 						${optionImage3}
             <lido-text visible="true" font-size="36px" font-color="black"

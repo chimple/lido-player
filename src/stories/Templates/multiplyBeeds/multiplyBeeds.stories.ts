@@ -4,14 +4,15 @@ import {html} from 'lit';
 
 
 const meta: Meta = {
-    title: 'Templates/multiplyBeeds',
+    title: 'Templates/multiply_beads',
     argTypes: {
         num1: { control: 'number' },
         num2: { control: 'number' },
+        num1Audio: { control: 'text' }, num2Audio: { control: 'text' }, answerAudio: { control: 'text' },
     },
     args: {
         num1: 9,
-        num2: 9
+        num2: 9, num1Audio: '', num2Audio: '', answerAudio: ''
     }
 }
 
@@ -28,6 +29,7 @@ export const MultiplyBeeds: StoryObj = {
 function getContainerXml(args) {   
     const num1 = Number(args?.num1 ?? 0);
     const num2 = Number(args?.num2 ?? 0);
+    const audio = (value: unknown) => { const text = String(value ?? '').trim(); return text ? ` audio="${text}"` : ''; };
     const objective = Array.from({ length: Math.max(0, num2) }, (_, i) => i + 1).join(",");
     const numberRow = Array.from({ length: 9 }, (_, i) => {
         const value = i + 1;
@@ -40,13 +42,13 @@ function getContainerXml(args) {
     
     return `
         <main>
-        <lido-container highlight-word-by-word="true" visible="true" template-id="multiplyBeeds" objective="${objective}" onCorrect="drop${num2}.visibility='hidden'; drag${num2}.visibility='hidden'; num1.speak='true'; num2.speak='true'; num3.speak='true'; num4.speak='true'; num5.speak='true'; lido-avatar.avatarAnimate='Success'; this.sleep='2000';" is-allow-only-correct="true" bg-image="https://db-stage.chimple.net/storage/v1/object/public/template-assets/background-images/Multiply%20beads.png" exit-button-url="https://aeakbcdznktpsbrfsgys.supabase.co/storage/v1/object/public/template-assets/Navbar-buttons/Close.png" prev-button-url='https://aeakbcdznktpsbrfsgys.supabase.co/storage/v1/object/public/template-assets/Navbar-buttons/Previous.png' next-button-url='https://aeakbcdznktpsbrfsgys.supabase.co/storage/v1/object/public/template-assets/Navbar-buttons/Next.png' speaker-button-url='https://aeakbcdznktpsbrfsgys.supabase.co/storage/v1/object/public/template-assets/Navbar-buttons/NavAudio.png'>
+        <lido-container visible="true" template-id="multiplyBeeds" objective="${objective}" onCorrect="drop${num2}.visibility='hidden'; drag${num2}.visibility='hidden'; num1.speak='true'; num2.speak='true'; num3.speak='true'; num4.speak='true'; num5.speak='true'; lido-avatar.avatarAnimate='Success'; this.sleep='2000';" is-allow-only-correct="true" bg-image="https://db-stage.chimple.net/storage/v1/object/public/template-assets/background-images/Multiply%20beads.png" exit-button-url="https://aeakbcdznktpsbrfsgys.supabase.co/storage/v1/object/public/template-assets/Navbar-buttons/Close.png" prev-button-url='https://aeakbcdznktpsbrfsgys.supabase.co/storage/v1/object/public/template-assets/Navbar-buttons/Previous.png' next-button-url='https://aeakbcdznktpsbrfsgys.supabase.co/storage/v1/object/public/template-assets/Navbar-buttons/Next.png' speaker-button-url='https://aeakbcdznktpsbrfsgys.supabase.co/storage/v1/object/public/template-assets/Navbar-buttons/NavAudio.png'>
 
-                <lido-text id="num1" string="${num1}"></lido-text>
+                <lido-text id="num1"${audio(args.num1Audio)} string="${num1}"></lido-text>
                 <lido-text id="num2" string="in to"></lido-text>
-                <lido-text id="num3" string="${num2}"></lido-text>
+                <lido-text id="num3"${audio(args.num2Audio)} string="${num2}"></lido-text>
                 <lido-text id="num4" string="equal"></lido-text>
-                <lido-text id="num5" string="${num1 * num2}"></lido-text>
+                <lido-text id="num5"${audio(args.answerAudio)} string="${num1 * num2}"></lido-text>
 
         <!-- Chimple Avatar -->
         <lido-cell layout="pos" id="pos1" disable-edit="true" value="pos2" height="landscape.348px,portrait.270px" width="landscape.250px,portrait.270px" x="landscape.0px, portrait.-9%" y="landscape.600px, portrait.36%" aria-hidden="true" z="1" bg-color="transparent" visible="true" onEntry="">
@@ -87,8 +89,8 @@ function getContainerXml(args) {
 
             <lido-cell visible="true" layout="row" width="90%" height="165px" bg-color="brown" border-radius="50px">
                 <lido-text visible="true" id="beedsText" font-size="100px" font-color="white" string="" onEntry="this.fontWeight='800';"></lido-text>
-            <lido-cell>
-        <lido-cell>
+            </lido-cell>
+        </lido-cell>
 
     </lido-container>
 
