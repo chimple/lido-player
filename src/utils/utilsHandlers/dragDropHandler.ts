@@ -1,5 +1,5 @@
 
-import { calculateScale, countPatternWords, buildDragSelectedMapFromDOM, getSortedValuesArrayFromMap, executeActions, handleShowCheck, handlingElementFlexibleWidth, onActivityComplete, storingEachActivityScore, calculateScore, isStructuredObjective } from '../utils';
+import { calculateScale, countPatternWords, buildDragSelectedMapFromDOM, getSortedValuesArrayFromMap, executeActions, handleShowCheck, handlingElementFlexibleWidth, onActivityComplete, storingEachActivityScore, calculateScore } from '../utils';
 import { placeDragOnBalancePlate, updateBalanceOnDrop } from './lidoBalanceHandler';
 import { AudioPlayer } from '../audioPlayer';
 import { DragSelectedMapKey, DragMapKey, DropHasDrag, DropLength, SelectedValuesKey, DropMode, DropToAttr, DropTimeAttr, LidoContainer, DropAction,NextContainerKey, LIDO_INTERACTION_CLEANUP_EVENT } from '../constants';
@@ -680,9 +680,7 @@ export async function onElementDropComplete(dragElement: HTMLElement, dropElemen
     const dragValue = dragElement.getAttribute('value')?.trim() || "";
     const dropValue = dropElement.getAttribute('value')?.trim() || "";
 
-    if (isStructuredObjective(container.getAttribute('objective') ?? '')) {
-      isCorrect = dropValue.toLowerCase() === dragValue.toLowerCase();
-    } else if (Number(dragValue)) {
+    if (Number(dragValue)) {
       const dragNum = Number(dragValue);
       //array of numbers
       if (dropValue.includes(',')) {
