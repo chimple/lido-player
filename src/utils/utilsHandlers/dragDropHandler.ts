@@ -9,6 +9,70 @@ import { dragDropAnimation } from './animationHandler';
 
 const isBlenderTemplate = (container: HTMLElement): boolean =>
   container?.getAttribute('template-id') === 'blender';
+
+const FITB_ORIGINAL_STYLE = 'data-fitb-original-style';
+const FITB_SENTENCE_STYLE = 'data-fitb-sentence-style';
+
+/** FITB uses stretch drops inside a ruby/flex sentence. Other stretch templates
+ * (create-sentence, picture-clues, spell-door, etc.) must retain their old path. */
+export const isFitbDrop = (drop: HTMLElement, container?: HTMLElement): boolean => {
+  if (!drop || drop.getAttribute('drop-attr')?.toLowerCase() !== DropMode.Stretch) return false;
+
+  const activity = container ?? (document.getElementById(LidoContainer) as HTMLElement);
+  const templateId = activity?.getAttribute('template-id')?.toLowerCase();
+  if (templateId && ['fitb', 'fill-up', 'fillup', 'fill-in-the-blanks'].includes(templateId)) return true;
+  if (drop.hasAttribute('fitb') || drop.getAttribute('data-template')?.toLowerCase() === 'fitb') return true;
+  return false;
+};
+
+const getFitbSentence = (drop: HTMLElement): HTMLElement | null => {
+  const sentence = drop.parentElement;
+  return sentence && sentence.querySelector("[type='drop'][drop-attr='stretch'], [type='drop'][dropAttr='stretch']")
+    ? sentence
+    : null;
+};
+
+export const prepareFitbSentence = (drop: HTMLElement): void => {
+  const sentence = getFitbSentence(drop);
+  if (!sentence || sentence.hasAttribute(FITB_SENTENCE_STYLE)) return;
+  sentence.setAttribute(FITB_SENTENCE_STYLE, sentence.style.cssText);
+  sentence.style.display = 'flex';
+  sentence.style.flexWrap = 'wrap';
+  sentence.style.whiteSpace = 'normal';
+};
+
+export const reserveFitbDropSize = (drop: HTMLElement, drag: HTMLElement): void => {
+  if (!drop.hasAttribute(FITB_ORIGINAL_STYLE)) {
+    drop.setAttribute(FITB_ORIGINAL_STYLE, drop.style.cssText);
+  }
+  const rect = drag.getBoundingClientRect();
+  const width = drag.offsetWidth || rect.width;
+  const height = drag.offsetHeight || rect.height;
+  if (width) drop.style.width = `${width}px`;
+  if (height) drop.style.height = `${height}px`;
+};
+
+export const restoreFitbDropStyle = (drop: HTMLElement): void => {
+  const originalStyle = drop.getAttribute(FITB_ORIGINAL_STYLE);
+  if (originalStyle !== null) drop.style.cssText = originalStyle;
+  drop.removeAttribute(FITB_ORIGINAL_STYLE);
+};
+
+export const repositionFitbDroppedAnswers = (container: HTMLElement): void => {
+  container.querySelectorAll<HTMLElement>(`[${DropToAttr}]`).forEach(drag => {
+    const drop = document.getElementById(drag.getAttribute(DropToAttr) ?? '') as HTMLElement | null;
+    if (drop && isFitbDrop(drop, container)) animateDragToTarget(drag, drop, container);
+  });
+};
+
+export const restoreFitbSentenceStyleIfEmpty = (container: HTMLElement): void => {
+  const sentence = container.querySelector<HTMLElement>(`[${FITB_SENTENCE_STYLE}]`);
+  if (!sentence || sentence.querySelector(`[${DropToAttr}]`)) return;
+  const originalStyle = sentence.getAttribute(FITB_SENTENCE_STYLE) ?? '';
+  sentence.style.cssText = '';
+  sentence.style.cssText = originalStyle;
+  sentence.removeAttribute(FITB_SENTENCE_STYLE);
+};
 export function buildDropHasDragFromDOM(): Record<string, { drop: string; isFull: boolean }> {
   const dropHasDrag: Record<string, { drop: string; isFull: boolean }> = {};
 
@@ -648,7 +712,9 @@ export async function handleResetDragElement(
     dragToDropMap.delete(dragElement);
 
     updateDropBorder(currentDrop);
-    if (currentDrop?.getAttribute('drop-attr')?.toLowerCase() === DropMode.Stretch) {
+    if (isFitbDrop(currentDrop, container)) {
+      restoreFitbDropStyle(currentDrop);
+    } else if (currentDrop?.getAttribute('drop-attr')?.toLowerCase() === DropMode.Stretch) {
       const originalWidth = currentDrop.getAttribute('data-original-width');
 
       if (originalWidth) {
@@ -700,6 +766,9 @@ export async function handleResetDragElement(
     }
     updateBalanceOnDrop(dragElement, dropElement);
   }
+
+  restoreFitbSentenceStyleIfEmpty(container);
+  repositionFitbDroppedAnswers(container);
 
   const allElements = document.querySelectorAll<HTMLElement>("[type='drop']");
   allElements.forEach(otherElement => {
@@ -837,7 +906,10 @@ export async function onElementDropComplete(dragElement: HTMLElement, dropElemen
       selectedValues.push(dragValue); 
     }
   container.setAttribute(SelectedValuesKey, JSON.stringify(selectedValues));
-    if (dropElement.getAttribute('drop-attr') === 'stretch') {
+    if (isFitbDrop(dropElement, container)) {
+      prepareFitbSentence(dropElement);
+      reserveFitbDropSize(dropElement, dragElement);
+    } else if (dropElement.getAttribute('drop-attr') === 'stretch') {
       if (!dropElement.hasAttribute('data-original-width')) {
         const computedStyle = window.getComputedStyle(dropElement);
         dropElement.setAttribute('data-original-width', computedStyle.width);
@@ -889,8 +961,10 @@ export async function onElementDropComplete(dragElement: HTMLElement, dropElemen
         const isAllowOnlyOneDrop = dropElement.getAttribute('is-allow-only-one-drop') === 'true';
 
         if (isAllowOnlyOneDrop && mostOverlappedElement) {
+          dragToDropMap.set(dragElement, dropElement);
           dragElement.style.transform = 'translate(0,0)';
           dragElement.style.transition = 'transform 0.5s ease';
+          if (isFitbDrop(dropElement, container)) repositionFitbDroppedAnswers(container);
 
           const allElements = document.querySelectorAll<HTMLElement>("[type='drop']");
           allElements.forEach(otherElement => {
@@ -924,6 +998,9 @@ export async function onElementDropComplete(dragElement: HTMLElement, dropElemen
       let prevDropItem = Object.values(dropHasDrag).find(item => document.getElementById(item.drop) === currentDrop);
       if (prevDropItem) {
         prevDropItem.isFull = false;
+        if (isFitbDrop(currentDrop, container)) {
+          restoreFitbDropStyle(currentDrop);
+        }
         // container.setAttribute(DropHasDrag, JSON.stringify(dropHasDrag));
         reduceSizeToOriginal();
       }
@@ -955,6 +1032,8 @@ export async function onElementDropComplete(dragElement: HTMLElement, dropElemen
   }
 
   dragToDropMap.set(dragElement, dropElement);
+
+  if (isFitbDrop(dropElement, container)) repositionFitbDroppedAnswers(container);
 
   // Add pulse and highlight effect for a successful match
   const isCorrect = dropElement['value'].toLowerCase().includes(dragElement['value'].toLowerCase());

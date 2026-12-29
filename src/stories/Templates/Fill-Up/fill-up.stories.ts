@@ -81,6 +81,37 @@ export const Blanks: StoryObj = {
     return html`<lido-home .xmlData="${xml}"></lido-home>`;
   },
 };
+
+/** Regression fixture for the Papa's Spectacles FITB reflow bug. */
+export const PapasSpectacles: StoryObj = {
+  render: () => html`<lido-home .xmlData="${getPapasSpectaclesXml()}"></lido-home>`,
+};
+
+function getPapasSpectaclesXml() {
+  return `
+    <main>
+      <lido-container id="lido-container" template-id="fitb" is-allow-only-correct="true"
+        objective="newspaper,TV" width="100%" visible="true">
+        <lido-cell layout="col" visible="true" width="100%" height="100%">
+          <lido-text string="Papa's Spectacles" visible="true" font-size="45px"></lido-text>
+          <lido-cell layout="flex" visible="true" width="90%" onEntry="this.display='ruby';this.gap='12px';">
+            <lido-text string="Papa reads the" visible="true" type="text"></lido-text>
+            <lido-text id="dropNewspaper" tab-index="1" type="drop" drop-attr="stretch"
+              value="newspaper" width="164px" height="73px" is-allow-only-one-drop="true"></lido-text>
+            <lido-text string="and watches" visible="true" type="text"></lido-text>
+            <lido-text id="dropTv" tab-index="2" type="drop" drop-attr="stretch"
+              value="TV" width="164px" height="73px" is-allow-only-one-drop="true"></lido-text>
+            <lido-text string="." visible="true" type="text"></lido-text>
+          </lido-cell>
+          <lido-cell layout="row" visible="true" gap="20px">
+            <lido-text id="newspaper" type="drag" value="newspaper" string="newspaper" visible="true"></lido-text>
+            <lido-text id="tv" type="drag" value="TV" string="TV" visible="true"></lido-text>
+          </lido-cell>
+        </lido-cell>
+      </lido-container>
+    </main>`;
+}
+
 function getContainerXml(args) {
   return `
    <main>
