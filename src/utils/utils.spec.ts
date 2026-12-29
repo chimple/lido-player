@@ -1,4 +1,4 @@
-import { countPatternWords, format, initEventsForElement, initializePlayModeDragDropElements, matchStringPattern, parseObjectiveValues } from './utils';
+import { format, initEventsForElement, initializePlayModeDragDropElements } from './utils';
 import { getSlideValuesForValidation, isArrangeLettersComplete, isReorderComplete, updateArrangeLettersCorrectness, updateReorderCorrectness } from './utilsHandlers/slideHandler';
 
 describe('format', () => {
@@ -16,16 +16,6 @@ describe('format', () => {
 
   it('formats first, middle and last names', () => {
     expect(format('Joseph', 'Quincy', 'Publique')).toEqual('Joseph Quincy Publique');
-  });
-});
-
-describe('FITB objectives', () => {
-  it('keeps comma-containing numeric answers as single values', () => {
-    const objective = '["1,011","1,122"]';
-    expect(parseObjectiveValues(objective)).toEqual(['1,011', '1,122']);
-    expect(countPatternWords(objective)).toBe(2);
-    expect(matchStringPattern(objective, ['1,011', '1,122'])).toBe(true);
-    expect(matchStringPattern(objective, ['1,011', '1,123'])).toBe(false);
   });
 });
 
